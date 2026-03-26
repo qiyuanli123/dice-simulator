@@ -1,0 +1,401 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=yes">
+    <title>数学实验室：大数定律 · 双骰子模拟器 | 在线统计教学工具</title>
+    <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.0/dist/chart.umd.min.js"></script>
+    <style>
+        * {
+            box-sizing: border-box;
+            margin: 0;
+            padding: 0;
+        }
+        body {
+            background: linear-gradient(145deg, #f0f4fa 0%, #e2e8f0 100%);
+            font-family: 'Segoe UI', 'Roboto', 'Noto Sans', system-ui, '微软雅黑', sans-serif;
+            padding: 1.5rem;
+            min-height: 100vh;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+        }
+        .main-card {
+            max-width: 1300px;
+            width: 100%;
+            background: white;
+            border-radius: 2rem;
+            box-shadow: 0 20px 35px -10px rgba(0,0,0,0.2);
+            overflow: hidden;
+        }
+        .header {
+            background: #0b2b44;
+            color: white;
+            padding: 1.5rem 2rem;
+            border-bottom: 4px solid #ffb347;
+        }
+        .header h1 {
+            font-size: 1.8rem;
+            display: flex;
+            align-items: center;
+            gap: 12px;
+            flex-wrap: wrap;
+            margin-bottom: 0.5rem;
+        }
+        .header h1 small {
+            font-size: 0.8rem;
+            background: #ffb34730;
+            padding: 4px 12px;
+            border-radius: 40px;
+            font-weight: normal;
+        }
+        .header p {
+            opacity: 0.9;
+            line-height: 1.4;
+        }
+        .theory-badge {
+            background: #1a4b6e;
+            display: inline-block;
+            padding: 5px 15px;
+            border-radius: 30px;
+            font-size: 0.8rem;
+            margin-top: 12px;
+            font-family: monospace;
+        }
+        .dashboard {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 1.8rem;
+            padding: 2rem;
+        }
+        .chart-area {
+            flex: 3;
+            min-width: 280px;
+            background: #ffffff;
+            border-radius: 1.5rem;
+            box-shadow: 0 8px 18px rgba(0,0,0,0.05);
+            padding: 1rem;
+        }
+        .control-area {
+            flex: 1.4;
+            min-width: 260px;
+            background: #fefaf0;
+            border-radius: 1.5rem;
+            padding: 1.2rem;
+            display: flex;
+            flex-direction: column;
+            gap: 1.2rem;
+            box-shadow: 0 8px 18px rgba(0,0,0,0.05);
+        }
+        canvas {
+            max-height: 380px;
+            width: 100%;
+        }
+        .btn-group {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 10px;
+            margin: 0.5rem 0;
+        }
+        button {
+            border: none;
+            background: #eef2f9;
+            padding: 8px 16px;
+            border-radius: 50px;
+            font-weight: 600;
+            font-size: 0.85rem;
+            cursor: pointer;
+            transition: 0.2s;
+            font-family: inherit;
+            box-shadow: 0 1px 2px rgba(0,0,0,0.05);
+        }
+        .btn-primary {
+            background: #2c5a7a;
+            color: white;
+        }
+        .btn-primary:hover {
+            background: #1e3f58;
+            transform: translateY(-2px);
+        }
+        .btn-outline {
+            background: white;
+            border: 1px solid #bbd4f0;
+        }
+        .btn-outline:hover {
+            background: #e9f2fa;
+        }
+        .btn-reset {
+            background: #ffe6e5;
+            color: #b33;
+            border: 1px solid #f3bfbf;
+        }
+        .big-number {
+            font-size: 2.2rem;
+            font-weight: 800;
+            background: #eef2fa;
+            padding: 8px 12px;
+            border-radius: 28px;
+            text-align: center;
+            font-family: monospace;
+            color: #0b2b44;
+        }
+        .stat-item {
+            background: white;
+            border-radius: 1rem;
+            padding: 0.6rem;
+            border-left: 5px solid #ffb347;
+            margin: 10px 0;
+        }
+        .stat-label {
+            font-weight: 600;
+            font-size: 0.7rem;
+            letter-spacing: 0.5px;
+            color: #6c7a8e;
+        }
+        .info-note {
+            background: #eef3fc;
+            border-radius: 1rem;
+            padding: 0.8rem;
+            font-size: 0.8rem;
+            color: #1f4973;
+            margin-top: 0.5rem;
+        }
+        .freq-grid {
+            max-height: 200px;
+            overflow-y: auto;
+            background: white;
+            border-radius: 1rem;
+            padding: 0.5rem;
+            font-size: 0.75rem;
+        }
+        .footer {
+            background: #f8fafc;
+            padding: 1rem 2rem;
+            text-align: center;
+            font-size: 0.75rem;
+            color: #5f6f8a;
+            border-top: 1px solid #e2e8f0;
+        }
+        @media (max-width: 700px) {
+            .dashboard { padding: 1rem; }
+            button { padding: 6px 12px; font-size: 0.75rem; }
+            .header h1 { font-size: 1.4rem; }
+        }
+    </style>
+</head>
+<body>
+<div class="main-card">
+    <div class="header">
+        <h1>
+            🎲 大数定律·双骰子模拟器 
+            <small>国家中小学智慧教育平台·教学工具</small>
+        </h1>
+        <p>✨ 单次实验随机偶然，大量重复实验频率稳定 → 呈现“中间高、两边低”的分布趋势</p>
+        <div class="theory-badge">📐 理论概率：和=7 概率最高 (≈16.67%)，2 和 12 最低 (≈2.78%)</div>
+    </div>
+
+    <div class="dashboard">
+        <div class="chart-area">
+            <canvas id="diceChart" width="600" height="400"></canvas>
+            <div style="text-align: center; margin-top: 8px; font-size: 0.7rem; color: #4a627a;">
+                █ 蓝色柱状图：实际实验频率 &nbsp;&nbsp;|&nbsp;&nbsp; 🔴 红色虚线：理论概率
+            </div>
+        </div>
+
+        <div class="control-area">
+            <div style="text-align: center;">
+                <div class="stat-label">📊 当前实验总次数</div>
+                <div class="big-number" id="totalCount">0</div>
+            </div>
+
+            <div class="btn-group">
+                <button class="btn-reset" id="resetBtn">🔄 重置</button>
+                <button class="btn-outline" id="add1Btn">➕ 1 次</button>
+                <button class="btn-outline" id="add10Btn">➕ 10 次</button>
+                <button class="btn-outline" id="add100Btn">➕ 100 次</button>
+                <button class="btn-primary" id="add1000Btn">📈 模拟 1,000 次</button>
+                <button class="btn-primary" id="add10000Btn">🚀 模拟 10,000 次</button>
+            </div>
+
+            <div class="info-note">
+                💡 <strong>教学建议：</strong><br>
+                • 先少量实验（1次/10次）感受随机性；<br>
+                • 再点击 <strong>“模拟 1,000 次”</strong>，观察柱状图向理论曲线靠拢；<br>
+                • 最后点击 <strong>“模拟 10,000 次”</strong>，频率几乎与红色理论线重合，大数定律一目了然。
+            </div>
+
+            <div>
+                <div class="stat-label">📋 各点数和的频数与频率</div>
+                <div id="freqTable" class="freq-grid"></div>
+            </div>
+        </div>
+    </div>
+    <div class="footer">
+        🧪 基于真随机数引擎 | 每一次投掷独立 | 大量重复 → 稳定统计规律 | 适用于课堂演示与学生自主探究
+    </div>
+</div>
+
+<script>
+    // 计数数组 0-12，只使用 2~12
+    let counts = new Array(13).fill(0);
+    let total = 0;
+
+    // 理论概率 (2~12)
+    const theoretical = [];
+    for (let s = 2; s <= 12; s++) {
+        const ways = 6 - Math.abs(s - 7);
+        theoretical.push(ways / 36);
+    }
+
+    let chart;
+    const labels = ['2', '3', '4', '5', '6', '7', '8', '9', '10', '11', '12'];
+
+    // 获取当前频率数组
+    function getFreqs() {
+        if (total === 0) return new Array(11).fill(0);
+        return labels.map((_, idx) => counts[idx + 2] / total);
+    }
+
+    // 更新图表
+    function updateChart() {
+        if (!chart) return;
+        chart.data.datasets[0].data = getFreqs();
+        chart.update();
+    }
+
+    // 更新右侧表格和总数显示
+    function updateUI() {
+        document.getElementById('totalCount').innerText = total.toLocaleString();
+        const container = document.getElementById('freqTable');
+        if (!container) return;
+        
+        // 构建表格 (2列，紧凑显示)
+        let html = `<div style="display:grid; grid-template-columns:repeat(6,1fr); gap:4px 6px; font-weight:600; border-bottom:1px solid #ccc; padding-bottom:4px; margin-bottom:6px;">
+                        <span>和</span><span>频数</span><span>频率</span><span>和</span><span>频数</span><span>频率</span>
+                    </div>`;
+        const sums = [2,3,4,5,6,7,8,9,10,11,12];
+        const half = Math.ceil(sums.length/2);
+        const left = sums.slice(0, half);
+        const right = sums.slice(half);
+        const rows = Math.max(left.length, right.length);
+        for (let i=0; i<rows; i++) {
+            let leftSum = left[i];
+            let rightSum = right[i];
+            let leftFreq = leftSum !== undefined ? (total===0?0:counts[leftSum]/total) : null;
+            let rightFreq = rightSum !== undefined ? (total===0?0:counts[rightSum]/total) : null;
+            html += `<div style="display:grid; grid-template-columns:repeat(6,1fr); gap:4px 6px; padding:3px 0;">`;
+            if (leftSum !== undefined) {
+                html += `<span><strong>${leftSum}</strong></span><span>${counts[leftSum]}</span><span>${leftFreq.toFixed(4)}</span>`;
+            } else { html += `<span></span><span></span><span></span>`; }
+            if (rightSum !== undefined) {
+                html += `<span><strong>${rightSum}</strong></span><span>${counts[rightSum]}</span><span>${rightFreq.toFixed(4)}</span>`;
+            } else { html += `<span></span><span></span><span></span>`; }
+            html += `</div>`;
+        }
+        // 理论概率参考行
+        html += `<div style="margin-top:8px; border-top:1px dashed #ccc; padding-top:6px; display:grid; grid-template-columns:repeat(11,1fr); gap:2px; text-align:center; font-size:0.7rem;">`;
+        for(let i=0;i<labels.length;i++){
+            html += `<div>${labels[i]}<br>${(theoretical[i]*100).toFixed(1)}%</div>`;
+        }
+        html += `</div>`;
+        container.innerHTML = html;
+    }
+
+    // 模拟 n 次双骰子投掷
+    function simulate(n) {
+        if (n <= 0) return;
+        let local = new Array(13).fill(0);
+        for (let i = 0; i < n; i++) {
+            const d1 = Math.floor(Math.random() * 6) + 1;
+            const d2 = Math.floor(Math.random() * 6) + 1;
+            local[d1 + d2]++;
+        }
+        for (let s = 2; s <= 12; s++) counts[s] += local[s];
+        total += n;
+        updateUI();
+        updateChart();
+    }
+
+    function resetAll() {
+        counts.fill(0);
+        total = 0;
+        updateUI();
+        updateChart();
+    }
+
+    // 初始化图表
+    function initChart() {
+        const ctx = document.getElementById('diceChart').getContext('2d');
+        chart = new Chart(ctx, {
+            type: 'bar',
+            data: {
+                labels: labels,
+                datasets: [
+                    {
+                        label: '实验频率 (实际占比)',
+                        data: new Array(11).fill(0),
+                        backgroundColor: 'rgba(43, 92, 128, 0.75)',
+                        borderColor: '#1f4973',
+                        borderWidth: 1,
+                        borderRadius: 6,
+                        barPercentage: 0.7,
+                        yAxisID: 'y'
+                    },
+                    {
+                        label: '理论概率 (大数定律目标)',
+                        data: theoretical,
+                        type: 'line',
+                        borderColor: '#e25c3c',
+                        backgroundColor: 'transparent',
+                        borderWidth: 2.5,
+                        borderDash: [6, 4],
+                        pointRadius: 3,
+                        pointBackgroundColor: '#c03b1c',
+                        pointBorderColor: 'white',
+                        tension: 0.2,
+                        fill: false,
+                        yAxisID: 'y'
+                    }
+                ]
+            },
+            options: {
+                responsive: true,
+                maintainAspectRatio: true,
+                plugins: {
+                    tooltip: {
+                        callbacks: {
+                            label: (ctx) => `${ctx.dataset.label}: ${(ctx.raw * 100).toFixed(2)}%`
+                        }
+                    },
+                    legend: { position: 'top' }
+                },
+                scales: {
+                    y: {
+                        title: { display: true, text: '概率 / 频率', font: { weight: 'bold' } },
+                        min: 0,
+                        max: 0.22,
+                        ticks: { callback: (val) => (val * 100).toFixed(0) + '%' }
+                    },
+                    x: { title: { display: true, text: '两颗骰子点数之和', font: { weight: 'bold' } } }
+                },
+                animation: { duration: 400 }
+            }
+        });
+    }
+
+    // 绑定按钮
+    function bindButtons() {
+        document.getElementById('resetBtn').onclick = () => resetAll();
+        document.getElementById('add1Btn').onclick = () => simulate(1);
+        document.getElementById('add10Btn').onclick = () => simulate(10);
+        document.getElementById('add100Btn').onclick = () => simulate(100);
+        document.getElementById('add1000Btn').onclick = () => simulate(1000);
+        document.getElementById('add10000Btn').onclick = () => simulate(10000);
+    }
+
+    initChart();
+    bindButtons();
+    updateUI();
+</script>
+</body>
+</html>
